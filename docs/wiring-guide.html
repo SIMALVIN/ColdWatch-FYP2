@@ -1,0 +1,285 @@
+<title>ColdWatch Wiring Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+/* layout: single reading column, wide blocks for the diagram + tables; PCB-green accent, solder-mask feel */
+:root{
+  --bg:#f5f7f4; --panel:#ffffff; --ink:#132018; --ink2:#4a5a50; --line:#d9e1db;
+  --pcb:#0f6b46; --pcb-soft:#e3f1ea; --warn:#b4560e; --warn-soft:#fbeee2; --bad:#b3261e; --bad-soft:#fbe9e7;
+  --w5v:#d7262b; --w33:#f08a00; --wgnd:#222; --wsig:#1f6fd1; --wsig2:#8a3ffc; --wsig3:#0a9b8a;
+  --display:"IBM Plex Sans","Noto Sans SC",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1511; --panel:#141f19; --ink:#e4efe8; --ink2:#9fb3a6; --line:#26362d;
+  --pcb:#3fcf8e; --pcb-soft:#16301f; --warn:#f0a35a; --warn-soft:#33240f; --bad:#ff7a70; --bad-soft:#3a1714;
+  --wgnd:#cfd8d2; --wsig:#5aa2ff; --wsig2:#b38bff; --wsig3:#3fd1bf; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1511; --panel:#141f19; --ink:#e4efe8; --ink2:#9fb3a6; --line:#26362d;
+  --pcb:#3fcf8e; --pcb-soft:#16301f; --warn:#f0a35a; --warn-soft:#33240f; --bad:#ff7a70; --bad-soft:#3a1714;
+  --wgnd:#cfd8d2; --wsig:#5aa2ff; --wsig2:#b38bff; --wsig3:#3fd1bf; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto}
+header{padding-block:40px 18px;border-bottom:2px solid var(--pcb)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--pcb)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:8px 0 10px;text-wrap:balance}
+h2{font-size:24px;margin:48px 0 12px;text-wrap:balance;display:flex;gap:12px;align-items:baseline}
+h2 .n{font-family:var(--mono);font-size:14px;color:var(--panel);background:var(--pcb);border-radius:6px;padding:2px 8px}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{color:var(--ink2);max-width:70ch} b,strong{color:var(--ink)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+code{background:var(--pcb-soft);color:var(--ink);padding:1px 6px;border-radius:5px}
+.note{border-left:4px solid var(--warn);background:var(--warn-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+.note.bad{border-color:var(--bad);background:var(--bad-soft)}
+.note.ok{border-color:var(--pcb);background:var(--pcb-soft)}
+.note p{margin:0;color:var(--ink)}
+.scroll{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-family:var(--mono)}
+tr:last-child td{border-bottom:0}
+td .pin{font-family:var(--mono);font-weight:600;color:var(--pcb)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+ol.steps{padding-left:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+ol.steps>li{counter-increment:s;position:relative;padding:12px 14px 12px 52px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:none}
+ol.steps>li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--pcb);color:var(--panel);font:600 13px/26px var(--mono);text-align:center}
+.diagram{padding:10px}
+.diagram svg{display:block;min-width:760px;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--ink2);padding:0 4px 10px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:13.5px}
+.check{display:grid;gap:6px;margin:10px 0}
+.check label{display:flex;gap:10px;align-items:flex-start;color:var(--ink2);cursor:pointer}
+.check input{margin-top:6px;accent-color:var(--pcb)}
+a{color:var(--pcb)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">ColdWatch · ESP32-CAM · PlatformIO</div>
+  <h1>硬件接线 + 上线指南</h1>
+  <p>按顺序做：先接线，再跑 <b>硬件测试程序</b> 确认每个零件都正常，最后连上 Firebase 和 AI。每一步都有检查点，出错时知道去哪里找。</p>
+</header>
+
+<h2><span class="n">1</span>先看懂：为什么用这些脚位</h2>
+<p>ESP32-CAM 的摄像头已经占用了大部分 GPIO，剩下能用的脚很少，而且有些脚在开机时有特殊要求。所以每个零件放哪个脚，是算过的：</p>
+<div class="scroll"><table>
+<thead><tr><th>零件</th><th>接到 ESP32-CAM</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>DS18B20 探头模块 <code>DAT</code></td><td class="pin">IO13</td><td>普通脚，模块自带 4.7k 上拉电阻</td></tr>
+<tr><td>OLED <code>SDA</code> / <code>SCL</code></td><td class="pin">IO15 / IO14</td><td>OLED 模块有上拉，这两个脚开机时允许是高电平</td></tr>
+<tr><td>DHT22 <code>OUT</code></td><td class="pin">U0T (TX, GPIO1)</td><td>没有别的带上拉的空脚了。代价：开机后串口日志会停止，之后看 OLED</td></tr>
+<tr><td>MC-38 门磁（两条线）</td><td class="pin">IO12 + GND</td><td>IO12 开机必须是低电平，门磁只接地，不会拉高，安全</td></tr>
+<tr><td>继电器 <code>IN</code></td><td class="pin">IO2</td><td>高电平触发的继电器会把 IO2 往下拉，上传程序不受影响</td></tr>
+<tr><td>蜂鸣器 <code>I/O</code></td><td class="pin">IO4</td><td>IO4 也连着板上的白色闪光灯，所以报警时会“哔 + 闪”</td></tr>
+<tr><td>红 / 绿 LED、风扇</td><td class="pin">继电器触点</td><td>不占 GPIO：继电器一动，风扇和灯一起切换</td></tr>
+</tbody></table></div>
+<div class="note bad"><p><b>不要插 SD 卡。</b>SD 卡和 IO2、IO4、IO12、IO13、IO14、IO15 共用脚位，插了会冲突。<b>IO0、IO16 也不要接任何东西</b>（IO0 是摄像头时钟，IO16 是 PSRAM）。</p></div>
+
+<h2><span class="n">2</span>接线图</h2>
+<div class="scroll diagram">
+<div class="legend">
+  <span><i class="sw" style="background:var(--w5v)"></i>5V</span>
+  <span><i class="sw" style="background:var(--w33)"></i>3.3V</span>
+  <span><i class="sw" style="background:var(--wgnd)"></i>GND</span>
+  <span><i class="sw" style="background:var(--wsig)"></i>信号</span>
+  <span><i class="sw" style="background:var(--wsig2)"></i>上传线（来自 MB 板）</span>
+</div>
+<svg viewBox="0 0 900 560" role="img" aria-label="ColdWatch wiring diagram">
+  <defs><style>
+    .box{fill:var(--panel);stroke:var(--ink2);stroke-width:1.5}
+    .cam{fill:#1b2a22;stroke:var(--pcb);stroke-width:2}
+    .t{fill:var(--ink);font:600 14px var(--display)}
+    .s{fill:var(--ink2);font:500 11.5px var(--mono)}
+    .pl{fill:#d7efe2;font:600 11px var(--mono)}
+    .w{fill:none;stroke-width:2.5;stroke-linejoin:round}
+    .pin{fill:#f2c94c}
+  </style></defs>
+
+  <!-- ESP32-CAM -->
+  <rect class="cam" x="330" y="170" width="240" height="225" rx="10"/>
+  <text x="450" y="300" text-anchor="middle" style="fill:#d7efe2;font:700 16px var(--display)">ESP32-CAM</text>
+  <text x="450" y="320" text-anchor="middle" style="fill:#9fc9b3;font:500 11px var(--mono)">摄像头朝上 · 不插 SD 卡</text>
+  <g>
+    <circle class="pin" cx="330" cy="200" r="4"/><text class="pl" x="340" y="204">5V</text>
+    <circle class="pin" cx="330" cy="225" r="4"/><text class="pl" x="340" y="229">GND</text>
+    <circle class="pin" cx="330" cy="250" r="4"/><text class="pl" x="340" y="254">IO12</text>
+    <circle class="pin" cx="330" cy="275" r="4"/><text class="pl" x="340" y="279">IO13</text>
+    <circle class="pin" cx="330" cy="300" r="4"/><text class="pl" x="340" y="304">IO15</text>
+    <circle class="pin" cx="330" cy="325" r="4"/><text class="pl" x="340" y="329">IO14</text>
+    <circle class="pin" cx="330" cy="350" r="4"/><text class="pl" x="340" y="354">IO2</text>
+    <circle class="pin" cx="330" cy="375" r="4"/><text class="pl" x="340" y="379">IO4</text>
+    <circle class="pin" cx="570" cy="200" r="4"/><text class="pl" x="560" y="204" text-anchor="end">3V3</text>
+    <circle class="pin" cx="570" cy="225" r="4"/><text class="pl" x="560" y="229" text-anchor="end">IO16 ✕</text>
+    <circle class="pin" cx="570" cy="250" r="4"/><text class="pl" x="560" y="254" text-anchor="end">IO0</text>
+    <circle class="pin" cx="570" cy="275" r="4"/><text class="pl" x="560" y="279" text-anchor="end">GND</text>
+    <circle class="pin" cx="570" cy="300" r="4"/><text class="pl" x="560" y="304" text-anchor="end">VCC ✕</text>
+    <circle class="pin" cx="570" cy="325" r="4"/><text class="pl" x="560" y="329" text-anchor="end">U0R</text>
+    <circle class="pin" cx="570" cy="350" r="4"/><text class="pl" x="560" y="354" text-anchor="end">U0T</text>
+    <circle class="pin" cx="570" cy="375" r="4"/><text class="pl" x="560" y="379" text-anchor="end">GND/R</text>
+  </g>
+
+  <!-- left modules -->
+  <rect class="box" x="20" y="20" width="200" height="66" rx="8"/><text class="t" x="34" y="44">DS18B20 探头模块</text><text class="s" x="34" y="64">VCC→3V3 · GND→GND</text><text class="s" x="34" y="78">DAT ●</text>
+  <rect class="box" x="20" y="110" width="200" height="66" rx="8"/><text class="t" x="34" y="134">OLED 0.96" I2C</text><text class="s" x="34" y="154">VCC→3V3 · GND→GND</text><text class="s" x="34" y="168">SDA ● · SCL ●</text>
+  <rect class="box" x="20" y="200" width="200" height="56" rx="8"/><text class="t" x="34" y="224">MC-38 门磁</text><text class="s" x="34" y="244">线1 ● · 线2→GND</text>
+  <rect class="box" x="20" y="280" width="200" height="66" rx="8"/><text class="t" x="34" y="304">继电器 5V 1 路</text><text class="s" x="34" y="324">VCC→5V · GND→GND</text><text class="s" x="34" y="338">IN ●</text>
+  <rect class="box" x="20" y="370" width="200" height="66" rx="8"/><text class="t" x="34" y="394">无源蜂鸣器模块</text><text class="s" x="34" y="414">VCC→3V3 · GND→GND</text><text class="s" x="34" y="428">I/O ●</text>
+  <rect class="box" x="20" y="460" width="380" height="80" rx="8"/><text class="t" x="34" y="484">继电器触点（螺丝端子）</text>
+  <text class="s" x="34" y="504">COM ← 5V</text><text class="s" x="34" y="520">NO  → 风扇红线 + 红LED(经电阻)</text><text class="s" x="34" y="536">NC  → 绿LED(经电阻) · 所有负极 → GND</text>
+
+  <!-- signal wires -->
+  <path class="w" style="stroke:var(--wsig)" d="M220 75 H280 V275 H326"/>
+  <path class="w" style="stroke:var(--wsig3)" d="M150 165 V190 H270 V300 H326"/>
+  <path class="w" style="stroke:var(--wsig)" d="M205 165 V182 H290 V325 H326"/>
+  <path class="w" style="stroke:var(--wsig)" d="M220 236 H250 V250 H326"/>
+  <path class="w" style="stroke:var(--wsig3)" d="M220 335 H300 V350 H326"/>
+  <path class="w" style="stroke:var(--wsig)" d="M220 425 H310 V375 H326"/>
+  <path class="w" style="stroke:var(--w5v)" d="M140 460 V450 H230 V200 H326" stroke-dasharray="5 4"/>
+
+  <!-- right: DHT22 -->
+  <rect class="box" x="680" y="40" width="200" height="66" rx="8"/><text class="t" x="694" y="64">DHT22 模块</text><text class="s" x="694" y="84">+→3V3 · −→GND</text><text class="s" x="694" y="98">OUT ●</text>
+  <path class="w" style="stroke:var(--wsig)" d="M680 95 H640 V350 H574"/>
+  <!-- right: MB -->
+  <rect class="box" x="680" y="180" width="200" height="230" rx="8"/><text class="t" x="694" y="204">ESP32-CAM-MB（USB）</text>
+  <text class="s" x="694" y="224">母座对应同名脚 →</text>
+  <text class="s" x="694" y="250">IO0</text><text class="s" x="694" y="276">GND</text><text class="s" x="694" y="326">U0R</text><text class="s" x="694" y="352">U0T</text><text class="s" x="694" y="378">GND/R</text>
+  <text class="s" x="694" y="400">5V → 5V 电源轨</text>
+  <path class="w" style="stroke:var(--wsig2)" d="M680 250 H574"/>
+  <path class="w" style="stroke:var(--wgnd)" d="M680 275 H574"/>
+  <path class="w" style="stroke:var(--wsig2)" d="M680 325 H574"/>
+  <path class="w" style="stroke:var(--wsig2)" d="M680 352 H660 V350 H574"/>
+  <path class="w" style="stroke:var(--wsig2)" d="M680 375 H574"/>
+  <path class="w" style="stroke:var(--w33)" d="M574 200 H620 V140 H760 V106" stroke-dasharray="5 4"/>
+  <text class="s" x="626" y="134">3V3 → 3.3V 电源轨</text>
+</svg>
+</div>
+<p>虚线 = 电源（经过面包板电源轨）。实线 = 信号线，直接连到 ESP32-CAM 的那一脚。</p>
+
+<h2><span class="n">3</span>面包板怎么摆</h2>
+<ol class="steps">
+  <li><b>ESP32-CAM 跨在中间凹槽上</b>，一排针插在 <b>B 行</b>，另一排插在 <b>I 行</b>。这样每个脚旁边只剩 <b>1 个空孔</b>（A 行或 J 行）——刚好接一条线。</li>
+  <li><b>上面那组电源轨当 3.3V</b>：ESP32-CAM 的 <code>3V3</code> 脚 → 上方 <code>+</code> 轨。<b>下面那组电源轨当 5V</b>：MB 板的 <code>5V</code> → 下方 <code>+</code> 轨。两组 <code>−</code> 轨都接 GND，并用一条黑线把上下两条 <code>−</code> 轨连起来。</li>
+  <li>830 孔面包板中间的电源轨是<b>断开的两段</b>（看红蓝线中间有缺口）。如果零件插在另一半，要用短线把两段连起来。</li>
+  <li><b>U0T 需要接两样东西</b>（MB 板和 DHT22），但它旁边只有一个空孔。做法：在面包板空的一列（例如第 5 列）当“接线点”，MB 的 U0T、DHT22 的 OUT、和一条到 ESP32-CAM U0T 的线都插在这一列。</li>
+</ol>
+<div class="note"><p><b>电源够不够？</b>摄像头 + WiFi + 风扇 + 继电器加起来接近 500 mA。如果板子一直重启（OLED 闪、蜂鸣器反复响），把 USB 改插 <b>5V 2A 手机充电器</b>，或者先拔掉风扇测试。</p></div>
+
+<h2><span class="n">4</span>每个零件逐一接</h2>
+<p>建议一次只接一个零件，接好就跑一次测试程序（第 5 步），确认通过再接下一个。你的线：<b>公对公 (M-M)</b> 用在面包板上，<b>公对母 (M-F)</b> 用在模块的针脚上。</p>
+
+<h3>① 电源 + 上传线（MB 板 → 面包板，用 M-M 线插进 MB 的母座）</h3>
+<div class="scroll"><table><thead><tr><th>MB 母座</th><th>接到</th></tr></thead><tbody>
+<tr><td class="pin">5V</td><td>下方 5V 电源轨 <code>+</code>，再从轨上拉一条到 ESP32-CAM <code>5V</code></td></tr>
+<tr><td class="pin">GND</td><td>GND 电源轨 <code>−</code>，再从轨上拉一条到 ESP32-CAM <code>GND</code></td></tr>
+<tr><td class="pin">U0R</td><td>ESP32-CAM <code>U0R</code></td></tr>
+<tr><td class="pin">U0T</td><td>“接线点”那一列（见上面第 4 点）</td></tr>
+<tr><td class="pin">IO0</td><td>ESP32-CAM <code>IO0</code>（只给上传用，别的零件不要接）</td></tr>
+<tr><td class="pin">GND/R</td><td>ESP32-CAM <code>GND/R</code>（让 MB 的 RST 键和自动重启可以用）</td></tr>
+</tbody></table></div>
+<div class="note ok"><p><b>检查点：</b>USB 插电脑，ESP32-CAM 背面的红色小灯会亮。Windows “设备管理器 → 端口” 出现 <code>USB-SERIAL CH340 (COMx)</code>。没有出现就装 CH340 驱动。</p></div>
+
+<h3>② 摄像头</h3>
+<p>把 ESP32-CAM 上的黑色小卡扣<b>往上翻开</b>，排线金手指朝下插到底，再把卡扣压回去。镜头上的保护膜可以撕掉。</p>
+
+<h3>③ DS18B20 防水探头（你已经接好螺丝端子了）</h3>
+<p>端子：<b>黄 → DAT</b>，<b>红 → VCC</b>，<b>黑 → GND</b>（你照片里的接法是对的）。模块三根针：<code>DAT → IO13</code>，<code>VCC → 3.3V 轨</code>，<code>GND → GND 轨</code>。</p>
+
+<h3>④ OLED 0.96" (4 针 I2C)</h3>
+<p><code>GND → GND</code>，<code>VCC → 3.3V</code>，<code>SCL → IO14</code>，<code>SDA → IO15</code>。注意有些 OLED 的 VCC 和 GND 顺序是反的，<b>按板上印的字接</b>。</p>
+
+<h3>⑤ DHT22 (白色，3 针：+ / out / −)</h3>
+<p><code>+ → 3.3V</code>，<code>− → GND</code>，<code>out → U0T 接线点</code>。</p>
+
+<h3>⑥ MC-38 门磁</h3>
+<p>两条线没有正负：一条 → <code>IO12</code>，另一条 → <code>GND</code>。主体贴在箱子上，磁铁贴在门上，关门时两者对齐、距离小于 1.5 cm。</p>
+
+<h3>⑦ 继电器（5V 1 路）</h3>
+<p>控制端：<code>VCC → 5V 轨</code>，<code>GND → GND</code>，<code>IN → IO2</code>。如果模块上有 <b>H / L 跳线帽</b>，放在 <b>H</b>（高电平触发）。</p>
+<p>输出端（蓝色螺丝端子）：</p>
+<ul>
+  <li><b>COM</b> ← 5V 轨</li>
+  <li><b>NO</b>（常开）→ 风扇<b>红线</b>，以及 <b>红 LED 长脚</b>（中间串一个电阻）</li>
+  <li><b>NC</b>（常闭）→ <b>绿 LED 长脚</b>（中间串一个电阻）</li>
+  <li>风扇<b>黑线</b>、两颗 LED 的<b>短脚</b> → GND</li>
+</ul>
+<p>结果：平时绿灯亮；温度太高时继电器“咔”一声，风扇转 + 红灯亮。</p>
+<div class="note"><p><b>电阻：</b>你买的是 4.7 kΩ，LED 会比较暗但看得到。想更亮：<b>两颗 4.7k 并联</b>（约 2.35 kΩ）使用，或另外买 220 Ω / 330 Ω。<b>绝对不要不接电阻直接接 LED。</b></p></div>
+
+<h3>⑧ 无源蜂鸣器模块</h3>
+<p><code>VCC → 3.3V</code>（<b>不要接 5V</b>，否则可能一直响），<code>GND → GND</code>，<code>I/O → IO4</code>。</p>
+
+<h2><span class="n">5</span>第一次上传：硬件测试程序</h2>
+<ol class="steps">
+  <li>VS Code → <b>File → Open Folder</b> → 选 <code>C:\FYP 2 Code\ColdWatch_Final\firmware</code>。PlatformIO 会自动下载需要的库（第一次要几分钟）。</li>
+  <li>左下角状态栏点 <b>env:coldwatch</b>，切换成 <b>env:hwtest</b>。</li>
+  <li>点状态栏的 <b>→（Upload）</b>。看到 <code>Connecting....</code> 时如果卡住：按住 MB 上的 <b>IO0</b> 键，按一下 <b>RST</b>，放开 IO0。</li>
+  <li>点 <b>🔌（Serial Monitor）</b>，再按一下 MB 的 <b>RST</b>。按屏幕上的提示动门磁、听继电器和蜂鸣器。</li>
+  <li>把结果填到 <code>include/config.h</code>：</li>
+</ol>
+<pre>#define RELAY_ACTIVE_HIGH   true   // 测试时 HIGH 让风扇转 → true；LOW 让风扇转 → false
+#define BUZZER_ACTIVE_HIGH  true   // 停在 LOW 时安静 → true；停在 HIGH 时安静 → false
+#define DOOR_OPEN_LEVEL     HIGH   // 磁铁拿开（门开）时读到的值</pre>
+<div class="note bad"><p><b>上传失败显示 “Wrong boot mode” / “Failed to connect”？</b>通常是某个模块在开机时把 IO2 拉高了。先拔掉继电器 <code>IN</code> 那条线，上传完成再插回去。</p></div>
+<div class="note"><p><b>白色闪光灯一直亮？</b>表示你的蜂鸣器模块是“低电平触发”。把 <code>BUZZER_ACTIVE_HIGH</code> 改成 <code>false</code> 仍会亮，就用黑胶带盖住闪光灯，或把蜂鸣器 I/O 和继电器 IN 两条线对调，同时在 config.h 对调 <code>PIN_RELAY</code> 和 <code>PIN_BUZZER</code>。</p></div>
+
+<h2><span class="n">6</span>建立 Firebase（免费 Spark 方案即可）</h2>
+<ol class="steps">
+  <li>到 <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → <b>Add project</b> → 名字 <code>coldwatch</code>（Google Analytics 可以关掉）。</li>
+  <li>左边 <b>Build → Realtime Database → Create database</b>，地区选 <b>Singapore (asia-southeast1)</b>，先选 <b>locked mode</b>。复制顶部的数据库网址（像 <code>https://coldwatch-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app</code>）。</li>
+  <li>同一页点 <b>Rules</b>，把 <code>firebase/database.rules.json</code> 的内容整段贴上 → <b>Publish</b>。</li>
+  <li><b>Build → Authentication → Get started</b> → Sign-in method：打开 <b>Email/Password</b>。</li>
+  <li>Authentication → <b>Users → Add user</b>：email <code>device@coldwatch.app</code>，密码自己设（至少 6 位）。这是“箱子”的登录账号。</li>
+  <li>齿轮 ⚙ → <b>Project settings → Your apps → Web (&lt;/&gt;)</b> → 注册 app → 复制 <code>firebaseConfig</code>。</li>
+  <li><b>把自己设为管理员：</b>打开网站 → 注册账号 → 回到 Realtime Database → <code>users → 你的 uid → role</code>，把 <code>user</code> 改成 <code>admin</code>。之后其他人的身份可以直接在 App 的 <b>管理 → 用户</b> 里改。</li>
+</ol>
+<p>然后填两个地方：</p>
+<div class="scroll"><table><thead><tr><th>文件</th><th>填什么</th></tr></thead><tbody>
+<tr><td><code>firmware/include/config.h</code></td><td>WiFi 名称和密码（<b>只能 2.4 GHz</b>）、<code>FIREBASE_API_KEY</code>、<code>FIREBASE_DB_URL</code>、<code>DEVICE_EMAIL</code>、<code>DEVICE_PASSWORD</code></td></tr>
+<tr><td><code>web/config.js</code></td><td>整个 firebaseConfig（apiKey、authDomain、databaseURL、projectId、appId）</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">7</span>AI 密钥</h2>
+<ol class="steps">
+  <li><b>Gemini（免费，看照片 + 给建议）</b>：<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → Create API key。填到 <code>config.h</code> 的 <code>GEMINI_API_KEY</code>，也在 App 的 <b>管理 → AI</b> 填一次（给手机拍照用）。</li>
+  <li><b>DeepSeek（可选，要付费）</b>：DeepSeek API 没有免费额度，需要先充值。不填完全没问题——温度建议来自 App 内置的冷链资料库，Gemini 负责认东西。</li>
+  <li>硬件还没好也能先测 AI：登录管理员 → <b>管理 → AI</b> 填 Gemini key → <b>识别 → 用手机拍照</b>，拍一盒雪糕或一包鸡肉试试。</li>
+</ol>
+<div class="note"><p>流程：<b>门关上 → 摄像头拍照 → 照片存进 Firebase → Gemini 认出是什么 → DeepSeek 根据现在的温度湿度给建议 → 结果存进 Firebase → 网站马上显示</b>。网站上按 “立即拍照” 也会触发同样流程。</p></div>
+
+<h2><span class="n">8</span>上传正式程序</h2>
+<ol class="steps">
+  <li>状态栏切回 <b>env:coldwatch</b> → Upload → Serial Monitor。</li>
+  <li>你会看到 OLED / Camera / DS18B20 / WiFi / Firebase login 的结果，然后显示 <code>serial log ends here</code>（因为 TX 脚交给 DHT22 了）。之后看 OLED 和网站。</li>
+  <li>双击 <code>start-website.bat</code> 打开网站。登录后右上角显示 “Live”。手机 App：双击 <code>build-android.bat</code> 生成 <code>ColdWatch.apk</code>；iPhone 用 Safari 打开网站 → 分享 → 添加到主屏幕。</li>
+</ol>
+
+<h2><span class="n">9</span>出问题怎么查</h2>
+<div class="scroll"><table><thead><tr><th>现象</th><th>最常见原因</th></tr></thead><tbody>
+<tr><td>Serial 显示 <code>Brownout detector was triggered</code> 或一直重启</td><td>USB 电流不够 → 换 5V 2A 充电器，或先拔风扇</td></tr>
+<tr><td><code>Camera: FAIL</code></td><td>排线没插好 / 卡扣没压紧；或插了 SD 卡</td></tr>
+<tr><td>温度显示 <code>--</code> 或 −127</td><td>DS18B20 DAT 不是接 IO13；端子颜色接错</td></tr>
+<tr><td>OLED 不亮</td><td>SDA/SCL 接反；VCC/GND 顺序看板上印字</td></tr>
+<tr><td>湿度 <code>nan</code></td><td>DHT22 out 没接到 U0T；或板子还在 Serial 模式（重开机）</td></tr>
+<tr><td><code>Firebase login: FAIL</code></td><td>API key 错；没开 Email/Password；用户 email/密码 和 config.h 不一样</td></tr>
+<tr><td>网站一直是 Demo</td><td><code>web/config.js</code> 的 apiKey 还是空的</td></tr>
+<tr><td>网站显示 “设备离线”</td><td>WiFi 是 5 GHz；或数据库网址填错（要包含 <code>asia-southeast1</code>）</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">10</span>接线完成清单</h2>
+<div class="check" id="check">
+  <label><input type="checkbox" id="c1"> 没插 SD 卡，IO0 / IO16 只接 MB</label>
+  <label><input type="checkbox" id="c2"> 上方轨 = 3.3V，下方轨 = 5V，两条 GND 轨已连通</label>
+  <label><input type="checkbox" id="c3"> 蜂鸣器、OLED、DS18B20、DHT22 都接 3.3V</label>
+  <label><input type="checkbox" id="c4"> 继电器 VCC 和 COM 接 5V</label>
+  <label><input type="checkbox" id="c5"> 每颗 LED 都有串电阻</label>
+  <label><input type="checkbox" id="c6"> hwtest 每一项都 PASS，config.h 的三个极性已填好</label>
+  <label><input type="checkbox" id="c7"> Firebase 规则已发布，Email/Password + Anonymous 已打开</label>
+</div>
+</div>
+<script>
+document.querySelectorAll("#check input").forEach(cb=>{
+  try{cb.checked=localStorage.getItem("cw-"+cb.id)==="1"}catch(e){}
+  cb.addEventListener("change",()=>{try{localStorage.setItem("cw-"+cb.id,cb.checked?"1":"0")}catch(e){}});
+});
+</script>

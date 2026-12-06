@@ -1,0 +1,19 @@
+firmware/include/config.h
+firmware/.pio/
+firmware/.vscode/
+web/config.local.js
+node_modules/
+android/app/build/
+android/.gradle/
+ColdWatch.apk
+hosting_public/
+.taste-skill/
+
+# kept off GitHub
+arduino/
+_old_landing/
+.firebase/
+android/local.properties
+android/app/src/main/assets/public/
+*.apk
+build-log.txt

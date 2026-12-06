@@ -1,0 +1,7 @@
+{
+  "appId": "my.coldwatch.app",
+  "appName": "ColdWatch",
+  "webDir": "web",
+  "backgroundColor": "#04070d",
+  "android": { "allowMixedContent": false }
+}
